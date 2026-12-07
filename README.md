@@ -40,4 +40,31 @@ A full-stack, cloud-based healthcare appointment management platform designed to
 - Environment-based credential management
 - Encrypted cloud database connectivity
 
-## 🏗
+## 🏗️ System Architecture
+
+User → Web Interface → Flask Backend → TiDB Cloud Database
+
+## 🚀 Deployment
+
+- **Hosting:** Render
+- **Cloud Database:** TiDB Cloud
+- **Deployment Branch:** `cloud-deployment`
+- **Status:** Live
+
+## 📌 Disclaimer
+
+HealthBlock AppointAI is an academic project intended for demonstration purposes. Doctor profiles, appointments and emergency tokens are simulated.
+
+Email integration is implemented but intentionally disabled in the hosted version. Scheduled vaccination email delivery is not currently automated.
+
+## 👩‍💻 Developer
+
+**Sambangi Asha Jyothi**
+
+B.Tech – Artificial Intelligence & Data Science
+
+[GitHub Profile](https://github.com/Sambangi-Asha)
+
+---
+
+⭐ If you find this project useful, consider giving it a star!
