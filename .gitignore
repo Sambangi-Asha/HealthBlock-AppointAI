@@ -47,3 +47,6 @@ healthblock_security_patch.zip
 
 healthblock_security_patch/
 screenshots/
+
+healthblock_brevo_ready.py
+healthblock_flask_fixed.py

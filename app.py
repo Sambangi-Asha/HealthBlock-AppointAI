@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify # <-- jsonify imported
 from werkzeug.security import generate_password_hash, check_password_hash
 import pymysql
+import certifi
+import requests
 from functools import wraps
 import os
 import uuid
@@ -54,6 +56,45 @@ EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD", "")
 EMAIL_SERVER = os.getenv("EMAIL_SERVER", "smtp.gmail.com")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 
+EMAIL_ENABLED = os.getenv("EMAIL_ENABLED", "true").lower() == "true"
+EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp").lower()
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "")
+BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "HealthBlock AppointAI")
+EMAIL_TEST_RECIPIENT = os.getenv("EMAIL_TEST_RECIPIENT", "")
+
+
+def deliver_email(recipient, subject, html_content):
+    if not EMAIL_ENABLED:
+        return False
+    if EMAIL_PROVIDER == "brevo":
+        # Restrict demo delivery to an explicitly configured test inbox.
+        if not EMAIL_TEST_RECIPIENT or recipient.casefold() != EMAIL_TEST_RECIPIENT.casefold():
+            return False
+        if not BREVO_API_KEY or not BREVO_SENDER_EMAIL:
+            return False
+        response = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": BREVO_API_KEY, "accept": "application/json"},
+            json={"sender": {"name": BREVO_SENDER_NAME, "email": BREVO_SENDER_EMAIL},
+                  "to": [{"email": recipient}], "subject": subject,
+                  "htmlContent": html_content}, timeout=15)
+        if response.status_code not in (200, 201, 202):
+            app.logger.warning("Brevo request failed: HTTP %s", response.status_code)
+            return False
+        return True
+    if EMAIL_PROVIDER != "smtp" or not EMAIL_USER or not EMAIL_PASSWORD:
+        return False
+    msg = MIMEMultipart('alternative')
+    msg['Subject'], msg['From'], msg['To'] = subject, EMAIL_USER, recipient
+    msg.attach(MIMEText(html_content, 'html', 'utf-8'))
+    with smtplib.SMTP(EMAIL_SERVER, EMAIL_PORT, timeout=20) as server:
+        server.starttls(context=ssl.create_default_context())
+        server.login(EMAIL_USER, EMAIL_PASSWORD)
+        server.sendmail(EMAIL_USER, recipient, msg.as_string())
+    return True
+
+
 # --------------------- VACCINATION DATA ---------------------
 # Placeholder for ALL available vaccines (in a real app, this data would come from the DB)
 ALL_VACCINES = ["Polio Vaccine", "MMR Vaccine", "Flu Vaccine", "COVID-19 Booster", "Tetanus (TT)", "Flu Shot (Pregnancy)"]
@@ -61,23 +102,37 @@ ALL_VACCINES = ["Polio Vaccine", "MMR Vaccine", "Flu Vaccine", "COVID-19 Booster
 
 # --------------------- MYSQL CONFIG ---------------------
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
+MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
 MYSQL_USER = os.getenv("MYSQL_USER", "root")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
 MYSQL_DB = os.getenv("MYSQL_DB", "healthcare")
+MYSQL_SSL = os.getenv("MYSQL_SSL", "false").lower() == "true"
 
 # --------------------- DB CONNECTION ---------------------
 def get_db_connection():
     try:
-        return pymysql.connect(
-            host=MYSQL_HOST,
-            user=MYSQL_USER,
-            password=MYSQL_PASSWORD,
-            db=MYSQL_DB,
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor
-        )
+        config = {
+            "host": MYSQL_HOST,
+            "port": MYSQL_PORT,
+            "user": MYSQL_USER,
+            "password": MYSQL_PASSWORD,
+            "database": MYSQL_DB,
+            "charset": "utf8mb4",
+            "cursorclass": pymysql.cursors.DictCursor,
+            "connect_timeout": 10
+        }
+
+        if MYSQL_SSL:
+            config.update({
+                "ssl_ca": certifi.where(),
+                "ssl_verify_cert": True,
+                "ssl_verify_identity": True
+            })
+
+        return pymysql.connect(**config)
+
     except Exception as e:
-        print(f"DB connection failed: {e}") 
+        print(f"DB connection failed: {e}")
         return None
 
 # --------------------- DATA FETCHING HELPERS ---------------------
@@ -125,11 +180,11 @@ def get_doctor_data(doctor_id):
 # Hardcoded PHC locations (for fetching address/mobile for the email)
 def get_phc_location_by_id(phc_id):
     locations = {
-        '1': {'name': 'Gudivada PHC', 'address': 'Main Road, Gudivada', 'mobile': '9876543210'},
-        '2': {'name': 'Gudlavalleru PHC', 'address': 'Near Bus Stand, Gudlavalleru', 'mobile': '8888777766'},
-        '3': {'name': 'Vuyyuru PHC', 'address': 'Hospital Area, Vuyyuru', 'mobile': '7777555544'},
-        '4': {'name': 'Kaikalur PHC', 'address': 'Town Center, Kaikalur', 'mobile': '9999111100'},
-        '5': {'name': 'Pamarru PHC', 'address': 'Near Market, Pamarru', 'mobile': '6666333322'},
+        '1': {'name': 'Gudivada PHC', 'address': 'Demo location only', 'mobile': 'Not provided'},
+        '2': {'name': 'Gudlavalleru PHC', 'address': 'Demo location only', 'mobile': 'Not provided'},
+        '3': {'name': 'Vuyyuru PHC', 'address': 'Demo location only', 'mobile': 'Not provided'},
+        '4': {'name': 'Kaikalur PHC', 'address': 'Demo location only', 'mobile': 'Not provided'},
+        '5': {'name': 'Pamarru PHC', 'address': 'Demo location only', 'mobile': 'Not provided'},
     }
     return locations.get(str(phc_id))
 
@@ -170,21 +225,15 @@ def get_tips():
 # --------------------- EMAIL FUNCTIONS ---------------------
 def send_confirmation_email(user_email, user_name, appointment_data):
     try:
-        if not EMAIL_USER or not EMAIL_PASSWORD:
-            raise RuntimeError("Set EMAIL_USER and EMAIL_PASSWORD in .env before sending email.")
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = f"Appointment Booked: Token {appointment_data['token_number']}"
-        msg['From'] = EMAIL_USER
-        msg['To'] = user_email
-
-        # Create the HTML content for the email
+        if not EMAIL_ENABLED:
+            return False
         html_content = f"""
         <html>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
             <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px;">
-                <h2 style="color: #2ecc71;">Appointment Successfully Booked!</h2>
+                <h2 style="color: #2ecc71;">Demo Appointment Saved!</h2>
                 <p>Dear {escape(str(user_name))},</p>
-                <p>Your PHC appointment has been successfully confirmed. Please find your details below:</p>
+                <p>Your simulated appointment has been saved. This is an academic demo, not a real medical booking.</p>
                 
                 <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
                     <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 30%;">Token Number:</td><td style="padding: 8px; border: 1px solid #ddd; color: #2ecc71; font-weight: bold;">{escape(str(appointment_data['token_number']))}</td></tr>
@@ -196,46 +245,31 @@ def send_confirmation_email(user_email, user_name, appointment_data):
                     <tr><td style="padding: 8px; border: 1px solid #ddd;">Appointment Type:</td><td style="padding: 8px; border: 1px solid #ddd;">{'EMERGENCY - Priority' if appointment_data.get('is_emergency') else 'Regular'}</td></tr>
                 </table>
                 
-                <p style="margin-top: 20px;">Please arrive 15 minutes early and present your token number.</p>
+                <p style="margin-top: 20px;">Do not travel to a clinic based on this demo token.</p>
                 <p>Thank you,<br><strong>HealthBlock Team 💚</strong></p>
             </div>
         </body>
         </html>
         """
-        part1 = MIMEText(html_content, 'html')
-        msg.attach(part1)
-
-        # Connect to Gmail's SMTP server
-        with smtplib.SMTP(EMAIL_SERVER, EMAIL_PORT, timeout=20) as server:
-            server.starttls(context=ssl.create_default_context())  # Use TLS security
-            server.login(EMAIL_USER, EMAIL_PASSWORD)
-            server.sendmail(EMAIL_USER, user_email, msg.as_string())
-        
-        print("Confirmation email sent successfully.")
-        return True
+        return deliver_email(user_email, f"Demo appointment: Token {appointment_data['token_number']}", html_content)
 
     except Exception as e:
-        print(f"Error sending email: {e}")
+        app.logger.warning("Email delivery failed: %s", type(e).__name__)
         return False
 
 
 def send_vaccination_confirmation(recipient_email, recipient_name, vaccine_name, reminder_date):
     """Sends a confirmation email for a set or updated vaccination reminder."""
     try:
-        if not EMAIL_USER or not EMAIL_PASSWORD:
-            raise RuntimeError("Set EMAIL_USER and EMAIL_PASSWORD in .env before sending email.")
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = f"✅ Vaccination Reminder Set: {vaccine_name}"
-        msg['From'] = EMAIL_USER
-        msg['To'] = recipient_email
-
+        if not EMAIL_ENABLED:
+            return False
         html_content = f"""
         <html>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
             <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px;">
-                <h2 style="color: #3498db;">Vaccination Reminder Confirmed!</h2>
+                <h2 style="color: #3498db;">Demo Vaccination Reminder Saved!</h2>
                 <p>Dear {escape(str(recipient_name))},</p>
-                <p>Your reminder for this critical vaccine has been successfully set. We will notify you closer to the date.</p>
+                <p>Your demo reminder has been saved. Scheduled email delivery is not enabled. Do not rely on this demo for medical reminders.</p>
                 
                 <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
                     <tr><td style="padding: 8px; border: 1px solid #ddd; font-weight: bold; width: 40%;">Vaccine:</td><td style="padding: 8px; border: 1px solid #ddd; color: #3498db; font-weight: bold;">{escape(str(vaccine_name))}</td></tr>
@@ -249,19 +283,10 @@ def send_vaccination_confirmation(recipient_email, recipient_name, vaccine_name,
         </html>
         """
         
-        part1 = MIMEText(html_content, 'html')
-        msg.attach(part1)
-
-        with smtplib.SMTP(EMAIL_SERVER, EMAIL_PORT, timeout=20) as server:
-            server.starttls(context=ssl.create_default_context())
-            server.login(EMAIL_USER, EMAIL_PASSWORD)
-            server.sendmail(EMAIL_USER, recipient_email, msg.as_string())
-        
-        print("Vaccination confirmation email sent successfully.")
-        return True
+        return deliver_email(recipient_email, f"Demo vaccination reminder saved: {vaccine_name}", html_content)
 
     except Exception as e:
-        print(f"Error sending vaccination email: {e}")
+        app.logger.warning("Email delivery failed: %s", type(e).__name__)
         return False
 
 
@@ -468,6 +493,10 @@ def appointment():
                 )
             conn.commit()
             
+            if not EMAIL_ENABLED or (EMAIL_PROVIDER == "brevo" and not EMAIL_TEST_RECIPIENT):
+                flash(f"Demo appointment saved. Token {token_number}. Email notifications are disabled.", "success")
+                return redirect(url_for("dashboard"))
+
             # 2. Fetch data required for the email
             user = get_user_data(user_id)
             doctor = get_doctor_data(doctor_id)
@@ -489,7 +518,7 @@ def appointment():
                 if send_confirmation_email(user['email'], user['name'], appointment_details):
                     flash(f'Appointment booked! {"EMERGENCY" if is_emergency else "Regular"} token {token_number}. Confirmation sent to {user["email"]}.', 'success')
                 else:
-                    flash(f'Appointment booked (token {token_number}), but confirmation email could not be sent. Check email settings.', 'warning')
+                    flash(f'Appointment booked (token {token_number}), but no confirmation email was sent.', 'warning')
             else:
                 flash(f'✅ Appointment booked (Token **{token_number}**), but email data missing. Check DB integrity.', 'warning')
 
@@ -591,13 +620,16 @@ def vaccination():
                     
                 conn.commit()
                 
+                if not EMAIL_ENABLED or (EMAIL_PROVIDER == "brevo" and not EMAIL_TEST_RECIPIENT):
+                    return jsonify(success=True, message="Demo reminder saved. Email notifications are disabled.", email_status="disabled")
+
                 # Send email
                 email_sent = send_vaccination_confirmation(user['email'], user['name'], vaccine_name, reminder_date)
                 
                 if email_sent:
                     return jsonify({"success": True, "message": f"Reminder set for {vaccine_name} and confirmation email sent to {user['email']}."})
                 else:
-                    return jsonify({"success": True, "message": f"Reminder set for {vaccine_name}, but email failed to send.", "email_status": "failed"})
+                    return jsonify({"success": True, "message": f"Reminder set for {vaccine_name}, but no email was sent.", "email_status": "failed"})
 
         except Exception as e:
             print(f"Vaccination POST Error: {e}")

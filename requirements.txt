@@ -5,3 +5,5 @@ Werkzeug>=3.0
 gunicorn>=23.0
 Flask-WTF>=1.2
 Flask-Limiter>=3.8
+certifi
+requests>=2.32.4
