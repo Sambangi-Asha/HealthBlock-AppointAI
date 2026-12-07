@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_style %}
+<style>
+    /* Section Styles */
+    .dashboard-header {
+        padding: 4rem 10%;
+        background: #e8f5e9;
+        border-bottom: 2px solid #2ecc71;
+    }
+
+    .dashboard-content {
+        padding: 4rem 10%;
+        background: white;
+        display: flex;
+        gap: 40px;
+        flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn-action {
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: background 0.3s;
+    }
+    .btn-primary { background: #2ecc71; }
+    .btn-primary:hover { background: #27ae60; }
+    .btn-secondary { background: #3498db; }
+    .btn-secondary:hover { background: #2980b9; }
+
+    /* Appointment List */
+    .appointment-section {
+        flex: 2;
+        min-width: 300px;
+    }
+    .appointment-section h2 {
+        color: #2ecc71;
+        border-bottom: 2px solid #eee;
+        padding-bottom: 10px;
+    }
+    .appointment-item {
+        background: #fcfcfc;
+        border: 1px solid #ddd;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-left: 5px solid #3498db;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .appointment-item:first-of-type {
+        border-left: 5px solid #e67e22; /* NEXT UP highlight */
+    }
+    .appointment-item .next-up {
+        background: #e67e22;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 3px;
+        font-size: 0.8rem;
+    }
+
+    /* Reminders/Sidebar Card */
+    .reminder-card {
+        flex: 1;
+        min-width: 280px;
+        background: #fcfcfc;
+        padding: 25px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .reminder-card h2 {
+        color: #2980b9;
+        border-bottom: 2px solid #ddd;
+        padding-bottom: 10px;
+        margin-top: 0;
+    }
+    .reminder-item {
+        margin-bottom: 15px;
+    }
+    .reminder-item .date {
+        margin: 0;
+        color: #e74c3c;
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+        background: #e6f7ff;
+        border-radius: 10px;
+        overflow: hidden;
+        height: 18px;
+    }
+    .progress-fill {
+        background: #3498db;
+        height: 100%;
+        transition: width 0.5s;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 10px;
+        box-sizing: border-box;
+        color: white; 
+        font-weight: bold; 
+        font-size: 0.8rem; 
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+
+    /* Alerts */
+    .alert-info {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+        padding: 15px;
+        border-radius: 4px;
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}
+{% block content %}
+
+<section class="dashboard-header">
+    <h1 style="color:#2c3e50; font-size: 2.5rem; margin-bottom: 0.5rem;">Welcome, {{ current_user.name }} 👋</h1>
+    <p style="color: #34495e; font-size: 1.1rem;">Your personalized health overview and quick actions.</p>
+
+    <div style="margin-top: 1.5rem; display: flex; gap: 15px; flex-wrap: wrap;">
+        <a href="{{ url_for('appointment') }}" class="btn-action btn-primary">
+            ➕ Book New Appointment
+        </a>
+        <a href="{{ url_for('vaccination') }}" class="btn-action btn-secondary">
+            💉 View Reminders
+        </a>
+    </div>
+</section>
+
+<section class="dashboard-content">
+
+    <div class="appointment-section">
+        <h2>📅 Upcoming Appointments</h2>
+        
+        {% if appointments %}
+            <div class="appointment-list" style="margin-top: 20px;">
+                {% for a in appointments %}
+                <div class="appointment-item">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <p style="font-size: 1.1rem; font-weight: bold; margin: 0; color: #333;">Dr. {{ a.doctor_name }} ({{ a.doctor_specialty }})</p>
+                        {% if loop.index == 1 %}
+                            <span class="next-up">NEXT UP</span>
+                        {% endif %}
+                    </div>
+                    
+                    <p style="margin: 5px 0 0; color: #555;">
+                        <span style="font-weight: bold;">Date:</span> {{ a.date }} | <span style="font-weight: bold;">Token:</span> {{ a.token_number }}
+                    </p>
+                    {% if a.is_emergency %}
+                        <p style="margin:6px 0 0;color:#b71c1c;font-weight:bold;">🚨 EMERGENCY — Priority appointment</p>
+                    {% else %}
+                        <small style="color:#2980b9;">Regular appointment</small>
+                    {% endif %}
+                    <small style="color: #7f8c8d;">Location: PHC {{ a.phc_id }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert-info">
+                <p style="margin: 0;">You have **No Upcoming Appointments**. <a href="{{ url_for('appointment') }}" style="color: #721c24; font-weight: bold; text-decoration: underline;">Book one now!</a></p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="reminder-card">
+        <h2>🔔 Health Reminders</h2>
+
+        {% set progress_percent = (completed_count / total_count) * 100 if total_count > 0 else 0 %}
+        <div class="progress" style="margin-bottom: 25px; padding-top: 10px;">
+            <p style="font-weight: bold; color: #34495e; margin-bottom: 8px;">Vaccination Goals: {{ completed_count }} of {{ total_count }} Set</p>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ progress_percent | int }}%;">
+                    {% if progress_percent > 10 %}
+                        {{ progress_percent|int }}%
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <h3 style="color:#2c3e50; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">Upcoming Vaccines</h3>
+
+        {% if reminders %}
+            {% for r in reminders %}
+                <div class="reminder-item" style="border-bottom: 1px dotted #eee; padding-bottom: 10px;">
+                    <p style="font-weight: bold; color: #2c3e50; margin-bottom: 3px;">💉 {{ r.vaccine_name }}</p>
+                    <p class="date">**Due Date:** {{ r.reminder_date }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="color: #2980b9; margin-top: 15px;">
+                <p>No vaccination reminders set. </p>
+                <a href="{{ url_for('vaccination') }}" style="color: #2980b9; font-weight: bold; text-decoration: underline;">Set your first reminder here.</a>
+            </div>
+        {% endif %}
+        
+        <hr style="margin: 20px 0; border-top: 1px dashed #ddd;">
+        
+        <h3 style="color:#2c3e50;">💡 Quick Tip</h3>
+        <p style="font-style: italic; color: #555;">"Stay hydrated! Drinking enough water supports kidney function and energy levels."</p>
+        <a href="{{ url_for('tips') }}" style="color: #2ecc71; text-decoration: none; font-weight: bold;">View All Health Tips →</a>
+    </div>
+
+</section>
+{% endblock %}

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Tips - HealthBlock AppointAI</title>
+<style>
+    /* Global Reset and Typography */
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f4f4f4; /* Light background for the overall page */
+        color: #333;
+        text-align: center;
+    }
+    
+    /* Header & Navigation */
+    header {
+        background: #00796b; /* Darker Teal */
+        padding: 20px 0;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    header h1 {
+        margin: 0 0 15px 0;
+        color: white;
+        font-size: 2rem;
+    }
+    nav {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 0 10px;
+    }
+    nav button {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 2px solid transparent;
+        padding: 10px 20px;
+        border-radius: 30px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.3s ease-in-out;
+        font-size: 1rem;
+    }
+    nav button:hover {
+        background: white;
+        color: #00796b;
+    }
+    nav button.active {
+        background: white;
+        color: #00796b;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+        border: 2px solid #00897b;
+    }
+
+    /* Section Styling */
+    section {
+        display: none;
+        min-height: 80vh; /* Reduced height for better visual balance */
+        padding: 80px 20px;
+        position: relative;
+        background-size: cover;
+        background-position: center;
+        color: white; /* Default text color for overlay content */
+    }
+    section.active {
+        display: block;
+    }
+    .overlay {
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5); /* Darker overlay for better text contrast */
+        z-index: 0;
+    }
+    .content {
+        position: relative;
+        z-index: 1;
+        max-width: 1200px;
+        margin: auto;
+    }
+    .content h2 {
+        font-size: 2.5rem;
+        margin-bottom: 40px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+
+    /* Card Styling */
+    .card-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 30px;
+    }
+    .card {
+        width: 300px; /* Slightly wider cards */
+        background: white;
+        color: #333;
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        padding: 20px;
+        text-align: left;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .card:hover {
+        transform: translateY(-5px); /* Lift card on hover */
+        box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .card img {
+        width: 100%;
+        height: 200px;   
+        border-radius: 10px;
+        margin-bottom: 15px;
+        object-fit: cover; 
+    }
+    .card h3 {
+        color: #00796b; /* Teal heading for tips */
+        margin-top: 0;
+        font-size: 1.3rem;
+    }
+    .card p {
+        font-size: 0.95rem;
+        line-height: 1.4;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>HealthBlock AppointAI: Health Tips</h1>
+    <nav>
+        <button id="btn-common" onclick="showSection('common')">General Wellness</button>
+        <button id="btn-children" onclick="showSection('children')">Children's Health</button>
+        <button id="btn-adults" onclick="showSection('adults')">Adult Care</button>
+        <button id="btn-seniors" onclick="showSection('seniors')">Senior Care</button>
+        <button id="btn-maternity" onclick="showSection('maternity')">Maternity Care</button>
+    </nav>
+</header>
+
+<section id="common" style="background-image: url('https://images.pexels.com/photos/1435909/pexels-photo-1435909.jpeg');" class="active">
+    <div class="overlay"></div>
+    <div class="content">
+        <h2>General Health Tips</h2>
+        <div class="card-container">
+            <div class="card"><img src="static/1.jpg"><h3>Stay Hydrated</h3><p>Drink at least 8 glasses of water daily. Hydration is key for energy and organ function.</p></div>
+            <div class="card"><img src="static/2.jpeg"><h3>Move Your Body</h3><p>Aim for 30 minutes of moderate physical activity every day, even a brisk walk counts.</p></div>
+            <div class="card"><img src="static/3.jpg"><h3>Eat the Rainbow</h3><p>Include a variety of colorful fruits, vegetables, and lean proteins in every meal for essential nutrients.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="children" style="background-image: url('https://images.pexels.com/photos/1648374/pexels-photo-1648374.jpeg');">
+    <div class="overlay"></div>
+    <div class="content">
+        <h2>Children's Health Tips</h2>
+        <div class="card-container">
+            <div class="card"><img src="static/4.jpg"><h3>Balanced Nutrition</h3><p>Focus on calcium (milk), iron, and protein-rich foods to support rapid growth and brain development.</p></div>
+            <div class="card"><img src="https://images.pexels.com/photos/3933025/pexels-photo-3933025.jpeg"><h3>Active Play</h3><p>Encourage at least one hour of outdoor play daily for physical fitness and vitamin D intake.</p></div>
+            <div class="card"><img src="static/vaccine1.jpg"><h3>Immunization Schedule</h3><p>Keep precise track of your child's vaccination dates and ensure they are up-to-date with all shots.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="adults" style="background-image: url('https://images.pexels.com/photos/1954524/pexels-photo-1954524.jpeg');">
+    <div class="overlay"></div>
+    <div class="content">
+        <h2>Adults Health Tips</h2>
+        <div class="card-container">
+            <div class="card"><img src="static/6.jpg"><h3>Mindful Living</h3><p>Balance work and leisure. Incorporate stress management techniques like meditation or hobbies.</p></div>
+            <div class="card"><img src="static/7.jpg"><h3>Weekly Workout</h3><p>Target 150 minutes of moderate-intensity aerobic activity per week to maintain heart health.</p></div>
+            <div class="card"><img src="static/5.jpg"><h3>Preventive Screening</h3><p>Don't skip annual physicals and screenings for common issues like diabetes, cholesterol, and blood pressure.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="seniors" style="background-image: url('https://images.pexels.com/photos/894962/pexels-photo-894962.jpeg');">
+    <div class="overlay"></div>
+    <div class="content">
+        <h2>Seniors Health Tips</h2>
+        <div class="card-container">
+            <div class="card"><img src="static/9.jpg"><h3>Joint & Bone Care</h3><p>Ensure adequate intake of Calcium and Vitamin D, often through supplements, to maintain bone density.</p></div>
+            <div class="card"><img src="static/8.jpg"><h3>Maintain Mobility</h3><p>Regular, low-impact exercise like walking, swimming, or gentle yoga helps keep joints flexible and muscles strong.</p></div>
+            <div class="card"><img src="static/10.jpg"><h3>Medication Review</h3><p>Routinely review all your medications with your doctor to avoid adverse interactions and simplify your regimen.</p></div>
+        </div>
+    </div>
+</section>
+
+<section id="maternity" style="background-image: url('https://images.pexels.com/photos/3875217/pexels-photo-3875217.jpeg');">
+    <div class="overlay"></div>
+    <div class="content">
+        <h2>Maternity Health Tips</h2>
+        <div class="card-container">
+            <div class="card"><img src="static/4.jpg"><h3>Folic Acid & Iron</h3><p>Consume supplements and foods rich in folic acid and iron to support fetal growth and prevent anemia.</p></div>
+            <div class="card"><img src="static/11.jpg"><h3>Regular Checkups</h3><p>Adhere strictly to your prenatal appointment schedule to monitor the health of both mother and baby.</p></div>
+            <div class="card"><img src="static/12.jpg"><h3>Prioritize Rest</h3><p>Listen to your body. Adequate sleep and relaxation are essential for managing pregnancy fatigue and stress.</p></div>
+        </div>
+    </div>
+</section>
+
+<script>
+// Function to switch between content sections and update button active state
+function showSection(id) {
+    // 1. Deactivate all sections
+    document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+    
+    // 2. Activate the target section
+    document.getElementById(id).classList.add("active");
+
+    // 3. Deactivate all buttons
+    document.querySelectorAll("nav button").forEach(btn => btn.classList.remove("active"));
+    
+    // 4. Activate the corresponding button
+    document.getElementById('btn-' + id).classList.add("active");
+}
+
+// Initialize the page by showing the first section and activating its button
+document.addEventListener('DOMContentLoaded', () => {
+    // Ensure the initial section and button are active on load
+    showSection('common');
+});
+</script>
+
+</body>
+</html>

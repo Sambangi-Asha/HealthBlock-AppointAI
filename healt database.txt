@@ -1,0 +1,47 @@
+CREATE DATABASE IF NOT EXISTS healthcare CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE healthcare;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS doctors (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    specialty VARCHAR(100),
+    qualifications VARCHAR(200),
+    experience VARCHAR(50),
+    description TEXT,
+    image_filename VARCHAR(100)
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    doctor_id INT NOT NULL,
+    date VARCHAR(20) NOT NULL,
+    phc_id INT NULL,
+    token_number VARCHAR(40) NULL,
+    is_emergency TINYINT(1) NOT NULL DEFAULT 0,
+    INDEX idx_appointment_date_phc (date, phc_id, is_emergency)
+);
+
+CREATE TABLE IF NOT EXISTS health_tips (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    category VARCHAR(50) NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    description TEXT NOT NULL,
+    image_filename VARCHAR(100)
+);
+
+CREATE TABLE IF NOT EXISTS vaccination_reminders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    vaccine_name VARCHAR(100) NOT NULL,
+    reminder_date VARCHAR(30) NOT NULL,
+    email_reminder_sent TINYINT(1) NOT NULL DEFAULT 0,
+    UNIQUE KEY uq_user_vaccine (user_id, vaccine_name)
+);

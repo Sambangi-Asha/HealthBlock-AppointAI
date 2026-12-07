@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaccination Reminders - HealthBlock AppointAI</title>
+<style>
+/* --- Core Styles --- */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: url('img/vaccination-bg.jpg') no-repeat center center fixed;
+    background-size: cover;
+    color: #333;
+}
+body::before {
+    content: "";
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(255,255,255,0.88);
+    z-index: -1;
+}
+
+/* Header */
+header {
+    background: #00796b; /* PRIMARY COLOR */
+    color: white;
+    padding: 15px;
+    text-align: center;
+    position: sticky;
+    top:0;
+    z-index: 100;
+}
+header h1 { margin:0; }
+
+/* Search */
+.search-bar {
+    text-align: center;
+    margin: 20px;
+}
+.search-bar input {
+    width: 60%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+}
+.tabs button {
+    background: #00796b; /* PRIMARY COLOR */
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    margin: 0 5px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.tabs button.active {
+    background: #004d4d; /* CHANGED: Darker Teal for active state */
+}
+
+/* Cards */
+section {
+    padding: 20px;
+    max-width: 1200px;
+    margin: auto;
+    text-align: center;
+}
+.card-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+}
+.card {
+    width: 250px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    padding: 15px;
+    transition: 0.3s;
+}
+.card:hover { transform: scale(1.05); }
+.card img {
+    width: 100%;
+    border-radius: 10px;
+    max-height: 150px;
+    object-fit: cover;
+}
+.card h3 { margin: 10px 0; color:#00796b; }
+.card p { font-size: 14px; }
+.card button {
+    background: #00796b; /* PRIMARY COLOR */
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    margin-top: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.card button:hover { background:#004d4d; /* Darker Teal for hover */ }
+
+/* Responsive */
+@media (max-width:768px){
+    .card { width: 80%; }
+    .search-bar input { width: 90%; }
+}
+
+/* Progress Bar & Reminders Dashboard (Combined) */
+.dashboard-area {
+    background: #fff;
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 20px 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+.progress {
+    text-align: center;
+    margin: 15px auto;
+    width: 90%;
+}
+.progress-bar {
+    background: #ddd;
+    border-radius: 20px;
+    overflow: hidden;
+    height: 30px;
+}
+.progress-fill {
+    background: #00796b;
+    width: 40%; 
+    padding: 5px 10px;
+    height: 100%;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 20px;
+    transition: width 0.5s;
+}
+/* Active Reminders */
+#activeReminders {
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+    text-align: left;
+}
+#activeReminders h3 {
+    color: #00796b; /* CHANGED: Primary Teal color */
+    margin-bottom: 10px;
+    font-size: 1.2em;
+}
+.reminder-item {
+    background: #e0f2f1; /* CHANGED: Lightest Teal background */
+    border-left: 5px solid #00796b;
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    border-radius: 5px;
+    font-size: 0.95em;
+    display: flex;
+    justify-content: space-between;
+}
+.reminder-item span { font-weight: bold; color:#00796b; }
+
+
+/* --- Modal Reminder Pop-up Styles (Email Confirmation) --- */
+.modal {
+    display: none; 
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.6); 
+}
+.modal-content {
+    background-color: #fff;
+    margin: 15% auto;
+    padding: 30px;
+    border: 1px solid #888;
+    width: 80%;
+    max-width: 400px;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    text-align: center;
+    position: relative;
+}
+.close-btn {
+    color: #aaa;
+    float: right;
+    font-size: 32px;
+    font-weight: bold;
+    cursor: pointer;
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    transition: 0.3s;
+}
+.close-btn:hover,
+.close-btn:focus {
+    color: #333;
+    text-decoration: none;
+}
+.modal-content h3 {
+    color: #00796b; /* Default/Success color */
+    margin-top: 10px;
+    font-size: 1.6em;
+}
+.modal-content p {
+    margin: 10px 0;
+    font-size: 1.1em;
+}
+.modal-content button {
+    background: #00796b; /* CHANGED: Primary Teal for button */
+    padding: 12px 25px;
+    font-weight: bold;
+    border: none;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.modal-content button:hover {
+    background: #004d4d; /* Darker Teal for hover */
+}
+/* Note: The JS handles changing the h3 color to red/green for status updates */
+.error-note {
+    font-size: 12px; 
+    color: #b71c1c; /* Kept red for error/warning note */
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Vaccination Reminders</h1>
+</header>
+
+<div class="search-bar">
+    <input type="text" id="search" placeholder="🔍 Search for a vaccine..." onkeyup="filterVaccines()">
+</div>
+
+<div class="tabs">
+    <button class="active" onclick="showCategory('children')">Children</button>
+    <button onclick="showCategory('adults')">Adults</button>
+    <button onclick="showCategory('maternity')">Maternity</button>
+</div>
+
+<div class="dashboard-area">
+    <div class="progress">
+        <h3>Vaccination Progress</h3>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill">40% Completed</div>
+        </div>
+    </div>
+    
+    <div id="activeReminders">
+        <h3>📅 Your Active Reminders</h3>
+        </div>
+</div>
+
+<section>
+    <div class="card-container" id="vaccineCards">
+        <div class="card" data-category="children">
+            <img src="static/vaccine1.jpg" alt="Polio">
+            <h3>Polio Vaccine</h3>
+            <p>Essential for children under 5 to prevent polio infection.</p>
+            <div class="reminder">Reminder: Every 6 months</div>
+            <button onclick="setReminder('Polio Vaccine', '10 Oct 2025')">Set Reminder</button>
+        </div>
+        <div class="card" data-category="children">
+            <img src="static/vaccine2.jpg" alt="MMR">
+            <h3>MMR Vaccine</h3>
+            <p>Protects children from Measles, Mumps, and Rubella.</p>
+            <div class="reminder">Reminder: At 9-12 months age</div>
+            <button onclick="setReminder('MMR Vaccine', '5 Nov 2025')">Set Reminder</button>
+        </div>
+
+        <div class="card" data-category="adults">
+            <img src="static/vaccine3.jpg" alt="Flu">
+            <h3>Flu Vaccine</h3>
+            <p>Annual flu vaccine helps adults avoid seasonal flu.</p>
+            <div class="reminder">Reminder: Once every year</div>
+            <button onclick="setReminder('Flu Vaccine', '1 Dec 2025')">Set Reminder</button>
+        </div>
+        <div class="card" data-category="adults">
+            <img src="static/vaccine4.jpg" alt="COVID-19 Booster">
+            <h3>COVID-19 Booster</h3>
+            <p>Stay up-to-date with your booster shots for protection.</p>
+            <div class="reminder">Reminder: 6 months after last dose</div>
+            <button onclick="setReminder('COVID-19 Booster', '15 Jan 2026')">Set Reminder</button>
+        </div>
+
+        <div class="card" data-category="maternity">
+            <img src="static/vaccine5.jpg" alt="TT Vaccine">
+            <h3>Tetanus (TT)</h3>
+            <p>Important for pregnant women to prevent infections.</p>
+            <div class="reminder">Reminder: During 2nd trimester</div>
+            <button onclick="setReminder('Tetanus (TT)', '20 Nov 2025')">Set Reminder</button>
+        </div>
+        <div class="card" data-category="maternity">
+            <img src="static/vaccine6.jpg" alt="Flu (Pregnant)">
+            <h3>Flu Shot</h3>
+            <p>Pregnant women should get flu shots to protect mother & baby.</p>
+            <div class="reminder">Reminder: Any trimester</div>
+            <button onclick="setReminder('Flu Shot (Pregnancy)', '1 Dec 2025')">Set Reminder</button>
+        </div>
+    </div>
+</section>
+
+<div id="reminderModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h3 id="modal-title"></h3>
+        <p id="modal-message"></p>
+        <p><strong>Vaccine: </strong><span id="modal-vaccine"></span></p>
+        <p><strong>Date: </strong><span id="modal-date"></span></p>
+        <p class="error-note">*If the email fails, check your Python console for server errors.</p> 
+        <button onclick="closeModal()">Close</button>
+    </div>
+</div>
+
+<script>
+// --- Core App Functions ---
+
+// Search filter
+function filterVaccines() {
+    let input = document.getElementById("search").value.toLowerCase();
+    document.querySelectorAll(".card").forEach(card => {
+        card.style.display = card.innerText.toLowerCase().includes(input) ? "block" : "none";
+    });
+}
+
+// Tabs
+function showCategory(category) {
+    document.querySelectorAll(".tabs button").forEach(btn => btn.classList.remove("active"));
+    event.target.classList.add("active");
+    document.querySelectorAll(".card").forEach(card => {
+        card.style.display = (card.getAttribute("data-category") === category) ? "block" : "none";
+    });
+}
+
+// Progress
+function updateProgress(completed, total) {
+    let percent = Math.round((completed/total)*100);
+    let bar = document.getElementById("progressFill");
+    bar.style.width = percent + "%";
+    bar.innerText = percent + "% Completed";
+}
+// Initial progress is set by Flask backend logic, but keep a default here if rendering standalone
+updateProgress({{ completed_count | default(2) }}, {{ total_count | default(6) }}); 
+
+
+// --- Reminders and Modal Functions ---
+
+function addReminderToDashboard(vaccineName, date) {
+    const remindersContainer = document.getElementById("activeReminders");
+    const reminderId = `reminder-${vaccineName.replace(/\s/g, '-')}`;
+    
+    let existingReminder = document.getElementById(reminderId);
+
+    if (existingReminder) {
+        existingReminder.querySelector('span:last-child').innerText = `Due: ${date}`;
+        return;
+    }
+
+    const reminderDiv = document.createElement('div');
+    reminderDiv.className = 'reminder-item';
+    reminderDiv.id = reminderId;
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = vaccineName;
+    const dateSpan = document.createElement('span');
+    dateSpan.textContent = `Due: ${date}`;
+    reminderDiv.append(nameSpan, dateSpan);
+    
+    remindersContainer.appendChild(reminderDiv);
+}
+
+function openConfirmationModal(vaccine, date, status, serverMessage = "") {
+    const modalTitle = document.getElementById("modal-title");
+    const modalMessage = document.getElementById("modal-message");
+    
+    document.getElementById("modal-vaccine").innerText = vaccine;
+    document.getElementById("modal-date").innerText = date;
+
+    if (status === 'processing') {
+        modalTitle.textContent = "⏳ Sending Request...";
+        modalMessage.textContent = "The server is currently setting your reminder and sending the confirmation email. Please wait.";
+        modalTitle.style.color = "#00796b"; /* Changed to Primary Teal */
+    } else if (status === 'success') {
+        modalTitle.textContent = "✅ Success!";
+        modalMessage.textContent = serverMessage || "Reminder set. Check your registered email for confirmation.";
+        modalTitle.style.color = "#00796b"; /* Changed to Primary Teal */
+    } else if (status === 'error') {
+        modalTitle.textContent = "❌ Failed!";
+        modalMessage.textContent = serverMessage || "An error occurred while communicating with the server. Please ensure you are logged in.";
+        modalTitle.style.color = "#b71c1c"; /* Kept Red for Errors */
+    }
+    
+    document.getElementById("reminderModal").style.display = "block";
+}
+
+function closeModal() {
+    document.getElementById("reminderModal").style.display = "none";
+}
+
+// *** UPDATED FUNCTION: USES FETCH API TO CALL FLASK BACKEND ***
+async function setReminder(vaccine, suggestedDate) {
+    // Ask the patient for the actual due date instead of relying on outdated demo dates.
+    const today = new Date();
+    const defaultDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    const enteredValue = prompt(`Enter ${vaccine} reminder date (YYYY-MM-DD):`, defaultDate);
+    if (enteredValue === null || enteredValue.trim() === "") return;
+
+    // Remove accidental spaces before validating the date.
+    const date = enteredValue.trim();
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+    if (!datePattern.test(date)) {
+        alert('Please enter the date in YYYY-MM-DD format, for example 2026-11-03.');
+        return;
+    }
+
+    // Validate that the date is a real calendar date (not, for example, 2026-02-31).
+    const [year, month, day] = date.split('-').map(Number);
+    const enteredDate = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+        enteredDate.getUTCFullYear() !== year ||
+        enteredDate.getUTCMonth() !== month - 1 ||
+        enteredDate.getUTCDate() !== day
+    ) {
+        alert('Please enter a valid calendar date.');
+        return;
+    }
+
+    // 1. Add reminder to dashboard immediately (optimistic update)
+
+    
+    // 2. Show the "Processing" state modal
+    openConfirmationModal(vaccine, date, 'processing');
+    
+    try {
+        // 3. Call the server endpoint
+        const response = await fetch('{{ url_for("vaccination") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': {{ csrf_token() | tojson }},
+            },
+            body: JSON.stringify({
+                vaccine_name: vaccine,
+                reminder_date: date
+            }),
+        });
+        
+        const result = await response.json();
+
+        // 4. Update modal based on server's JSON response
+        if (response.ok && result.success) {
+            addReminderToDashboard(vaccine, date);
+            updateProgress(document.querySelectorAll('.reminder-item').length, {{ total_count | tojson }});
+            openConfirmationModal(vaccine, date, 'success', result.message);
+        } else {
+            // Server returned 4xx or 5xx or success: false
+            openConfirmationModal(vaccine, date, 'error', result.message);
+        }
+
+    } catch (error) {
+        console.error("Fetch Error:", error);
+        openConfirmationModal(vaccine, date, 'error', `Failed to connect to server: ${error.message}.`);
+    }
+}
+
+{% for reminder in reminders %}
+addReminderToDashboard({{ reminder.vaccine_name | tojson }}, {{ reminder.reminder_date | tojson }});
+{% endfor %}
+
+// Close the modal if the user clicks anywhere outside of it
+window.onclick = function(event) {
+    let modal = document.getElementById('reminderModal');
+    if (event.target === modal) {
+        modal.style.display = "none";
+    }
+}
+</script>
+
+</body>
+</html>

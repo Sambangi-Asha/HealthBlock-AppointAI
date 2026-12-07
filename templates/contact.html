@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<section class="contact-hero" style="background: url('https://picsum.photos/1200/400') center/cover; padding: 6rem 0; text-align: center; color: white;">
+    <div style="background: rgba(0, 0, 0, 0.4); display: inline-block; padding: 1.5rem 3rem; border-radius: 10px;">
+        <h1 style="margin-bottom: 0.5rem; font-size: 2.5rem;">Need Assistance?</h1>
+        <p style="font-size: 1.2rem;">We're here to help with your appointments and health queries.</p>
+    </div>
+</section>
+
+<section class="contact-details" style="padding: 4rem 10%; background: #f9f9f9;">
+    <h2 style="color:#2ecc71; text-align:center; margin-bottom: 3rem; font-weight: 600;">Reach Out to Our Support Team</h2>
+    
+    <div style="display: flex; justify-content: space-around; gap: 30px; flex-wrap: wrap;">
+
+        <div class="contact-card" style="flex: 1; min-width: 280px; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); border-top: 5px solid #2ecc71;">
+            <h3 style="color: #333; margin-top: 0;"><span style="color: #2ecc71;">📞</span> Call Us</h3>
+            <p style="margin-bottom: 0.5rem; color: #555;">Speak directly with our support staff.</p>
+            <p style="font-size: 1.2rem; font-weight: bold; color: #2ecc71;">+91 98765 43210</p>
+            <small style="color: #777;">Toll-free | Operational hours apply</small>
+        </div>
+
+        <div class="contact-card" style="flex: 1; min-width: 280px; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); border-top: 5px solid #3498db;">
+            <h3 style="color: #333; margin-top: 0;"><span style="color: #3498db;">✉️</span> Email Support</h3>
+            <p style="margin-bottom: 0.5rem; color: #555;">Send us your detailed query.</p>
+            <p style="font-size: 1.2rem; font-weight: bold; color: #3498db;">support@healthblockappoint.com</p>
+            <small style="color: #777;">We typically respond within 24 hours.</small>
+        </div>
+        
+        <div class="contact-card" style="flex: 1; min-width: 280px; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); border-top: 5px solid #e74c3c;">
+            <h3 style="color: #333; margin-top: 0;"><span style="color: #e74c3c;">📍</span> Main Office</h3>
+            <p style="margin-bottom: 0.5rem; color: #555;">**Operating Hours**</p>
+            <p style="font-size: 1rem; font-weight: bold;">Monday - Saturday: 9:00 AM - 5:00 PM</p>
+            <small style="color: #777;">*Appointments are booked online only.*</small>
+        </div>
+    </div>
+</section>
+{% endblock %}
